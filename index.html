@@ -529,9 +529,9 @@ function renderMap(regionKey) {
       svg.append('path')
         .datum(parentFeature)
         .attr('d', path)
-        .attr('fill', '#1a3f3c')
+        .attr('fill', '#2a6b65')
         .attr('stroke', '#C9A84C')
-        .attr('stroke-width', 1.5);
+        .attr('stroke-width', 2);
     }
   } else {
     // Country map: fit to the specific country
@@ -547,17 +547,17 @@ function renderMap(regionKey) {
         .join('path')
         .attr('class', 'bg')
         .attr('d', path)
-        .attr('fill', '#163835')
-        .attr('stroke', '#1B4A47')
+        .attr('fill', '#0d2321')
+        .attr('stroke', '#162e2c')
         .attr('stroke-width', 0.5);
 
       // Draw main country
       svg.append('path')
         .datum(countryFeature)
         .attr('d', path)
-        .attr('fill', '#1a3f3c')
+        .attr('fill', '#2a6b65')
         .attr('stroke', '#C9A84C')
-        .attr('stroke-width', 1.5);
+        .attr('stroke-width', 2);
     }
   }
 
@@ -574,10 +574,9 @@ function renderMap(regionKey) {
       svg.append('path')
         .datum(geoFeature)
         .attr('d', path)
-        .attr('fill', 'rgba(201, 168, 76, 0.3)')
+        .attr('fill', 'rgba(201, 168, 76, 0.55)')
         .attr('stroke', '#C9A84C')
-        .attr('stroke-width', 1)
-        .attr('stroke-dasharray', '3,2');
+        .attr('stroke-width', 1.5);
     });
   }
 
@@ -590,23 +589,23 @@ function renderMap(regionKey) {
     svg.append('circle')
       .attr('cx', x)
       .attr('cy', y)
-      .attr('r', 4)
-      .attr('fill', '#C9A84C')
-      .attr('stroke', '#1B4A47')
-      .attr('stroke-width', 1);
+      .attr('r', 5)
+      .attr('fill', '#F5F0E8')
+      .attr('stroke', '#7B3328')
+      .attr('stroke-width', 2);
 
     // Label
     const lines = r.name.split('\n');
     const text = svg.append('text')
       .attr('x', x)
-      .attr('y', y - 10)
+      .attr('y', y - 14)
       .attr('text-anchor', 'middle')
       .attr('fill', '#F5F0E8')
-      .attr('font-size', regionData.isSubRegion ? '11px' : '10px')
-      .attr('font-weight', '500')
+      .attr('font-size', regionData.isSubRegion ? '13px' : '12px')
+      .attr('font-weight', '600')
       .attr('paint-order', 'stroke')
-      .attr('stroke', '#1B4A47')
-      .attr('stroke-width', 3)
+      .attr('stroke', 'rgba(27, 74, 71, 0.9)')
+      .attr('stroke-width', 4)
       .attr('stroke-linejoin', 'round');
 
     lines.forEach((line, i) => {
