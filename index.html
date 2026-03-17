@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WineWork - Wine Region Maps</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://d3js.org/topojson.v3.min.js"></script>
+<style>
+/* ===== Reset & Base ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #1B4A47;
+  color: #F5F0E8;
+  min-height: 100vh;
+}
+
+/* ===== Navigation ===== */
+nav {
+  background: #142f2d;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  height: 56px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  position: relative;
+  z-index: 100;
+}
+.logo {
+  font-size: 22px;
+  font-weight: 700;
+  color: #C9A84C;
+  letter-spacing: 1px;
+  margin-right: 40px;
+  flex-shrink: 0;
+}
+.nav-menu {
+  display: flex;
+  list-style: none;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.nav-menu > li {
+  position: relative;
+}
+.nav-menu > li > a {
+  display: block;
+  padding: 8px 16px;
+  color: #F5F0E8;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 4px;
+  transition: background 0.2s, color 0.2s;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nav-menu > li > a:hover {
+  background: rgba(201,168,76,0.15);
+  color: #C9A84C;
+}
+.nav-menu > li > a.active {
+  background: #C9A84C;
+  color: #1B4A47;
+}
+
+/* Dropdown */
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background: #142f2d;
+  border: 1px solid rgba(201,168,76,0.2);
+  border-radius: 4px;
+  list-style: none;
+  min-width: 180px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  z-index: 200;
+}
+.nav-menu > li:hover .dropdown-menu {
+  display: block;
+}
+.dropdown-menu li a {
+  display: block;
+  padding: 10px 16px;
+  color: #F5F0E8;
+  text-decoration: none;
+  font-size: 13px;
+  transition: background 0.2s, color 0.2s;
+  cursor: pointer;
+}
+.dropdown-menu li a:hover {
+  background: rgba(201,168,76,0.15);
+  color: #C9A84C;
+}
+.dropdown-menu li a.active {
+  color: #C9A84C;
+  font-weight: 600;
+}
+
+/* ===== Main Content ===== */
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 16px 48px;
+}
+h1.map-title {
+  font-size: 28px;
+  color: #C9A84C;
+  margin-bottom: 20px;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+#map-container {
+  background: #1a3f3c;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  max-width: 900px;
+  width: 100%;
+}
+#map-container svg {
+  width: 100%;
+  height: auto;
+}
+.btn-download {
+  margin-top: 24px;
+  padding: 12px 32px;
+  background: #C9A84C;
+  color: #1B4A47;
+  border: none;
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  letter-spacing: 0.3px;
+}
+.btn-download:hover {
+  background: #d4b65e;
+  transform: translateY(-1px);
+}
+.btn-download:active {
+  transform: translateY(0);
+}
+
+/* ===== Loading ===== */
+#loading {
+  color: #C9A84C;
+  font-size: 16px;
+  padding: 40px;
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">WineWork</div>
+  <ul class="nav-menu" id="nav-menu">
+    <li>
+      <a href="#" data-region="france">France &#9662;</a>
+      <ul class="dropdown-menu">
+        <li><a href="#" data-region="france">France (Full)</a></li>
+        <li><a href="#" data-region="burgundy">Burgundy</a></li>
+        <li><a href="#" data-region="bordeaux">Bordeaux</a></li>
+        <li><a href="#" data-region="rhone">Rh&ocirc;ne Valley</a></li>
+      </ul>
+    </li>
+    <li><a href="#" data-region="italy">Italy</a></li>
+    <li><a href="#" data-region="spain">Spain</a></li>
+    <li><a href="#" data-region="portugal">Portugal</a></li>
+    <li><a href="#" data-region="australia">Australia</a></li>
+    <li><a href="#" data-region="newzealand">New Zealand</a></li>
+    <li><a href="#" data-region="usa">USA</a></li>
+    <li><a href="#" data-region="israel">Israel</a></li>
+  </ul>
+</nav>
+
+<main>
+  <h1 class="map-title" id="map-title">France — Wine Regions</h1>
+  <div id="map-container">
+    <div id="loading">Loading map data...</div>
+  </div>
+  <button class="btn-download" id="btn-download" onclick="downloadPNG()">Download PNG</button>
+</main>
+
+<script>
+// ===== Wine Region Data =====
+// Each region: { name, lat, lon } — approximate center for label placement
+// For country maps, these are point markers placed on the country outline
+// For sub-region zooms, these define the areas of interest
+
+const WINE_REGIONS = {
+  france: {
+    title: "France",
+    countryCode: "250",
+    regions: [
+      { name: "Champagne", lat: 49.05, lon: 3.95 },
+      { name: "Alsace", lat: 48.2, lon: 7.35 },
+      { name: "Burgundy", lat: 47.05, lon: 4.4 },
+      { name: "Bordeaux", lat: 44.84, lon: -0.58 },
+      { name: "Loire Valley", lat: 47.4, lon: 1.5 },
+      { name: "Rh\u00f4ne Valley", lat: 44.7, lon: 4.8 },
+      { name: "Provence", lat: 43.5, lon: 6.0 },
+      { name: "Languedoc-\nRoussillon", lat: 43.2, lon: 2.8 },
+      { name: "Cognac", lat: 45.7, lon: -0.33 },
+      { name: "Armagnac", lat: 43.8, lon: 0.1 }
+    ],
+    // Approximate polygon areas for each wine region [lon,lat] pairs
+    polygons: [
+      { name: "Champagne", coords: [[3.2,48.6],[4.7,48.6],[4.7,49.5],[3.2,49.5]] },
+      { name: "Alsace", coords: [[7.1,47.8],[7.6,47.8],[7.6,48.6],[7.1,48.6]] },
+      { name: "Burgundy", coords: [[3.8,46.2],[4.9,46.2],[4.9,47.8],[3.8,47.8]] },
+      { name: "Bordeaux", coords: [[-1.2,44.3],[0.0,44.3],[0.0,45.4],[-1.2,45.4]] },
+      { name: "Loire Valley", coords: [[-0.5,47.0],[2.5,47.0],[2.5,47.8],[-0.5,47.8]] },
+      { name: "Rh\u00f4ne Valley", coords: [[4.3,43.8],[5.3,43.8],[5.3,45.5],[4.3,45.5]] },
+      { name: "Provence", coords: [[5.2,43.1],[6.8,43.1],[6.8,43.9],[5.2,43.9]] },
+      { name: "Languedoc-Roussillon", coords: [[1.8,42.6],[4.0,42.6],[4.0,43.6],[1.8,43.6]] },
+      { name: "Cognac", coords: [[-0.8,45.3],[0.2,45.3],[0.2,46.1],[-0.8,46.1]] },
+      { name: "Armagnac", coords: [[-0.4,43.4],[0.6,43.4],[0.6,44.2],[-0.4,44.2]] }
+    ]
+  },
+  italy: {
+    title: "Italy",
+    countryCode: "380",
+    regions: [
+      { name: "Piedmont", lat: 44.7, lon: 8.0 },
+      { name: "Veneto", lat: 45.5, lon: 11.8 },
+      { name: "Tuscany", lat: 43.3, lon: 11.3 },
+      { name: "Sicily", lat: 37.5, lon: 14.0 },
+      { name: "Barolo", lat: 44.6, lon: 7.95 },
+      { name: "Prosecco", lat: 45.9, lon: 12.0 },
+      { name: "Soave", lat: 45.4, lon: 11.25 },
+      { name: "Amarone", lat: 45.5, lon: 10.9 }
+    ],
+    polygons: [
+      { name: "Piedmont", coords: [[7.3,44.1],[8.8,44.1],[8.8,45.5],[7.3,45.5]] },
+      { name: "Veneto", coords: [[10.6,45.0],[12.6,45.0],[12.6,46.1],[10.6,46.1]] },
+      { name: "Tuscany", coords: [[10.0,42.4],[12.2,42.4],[12.2,44.2],[10.0,44.2]] },
+      { name: "Sicily", coords: [[12.4,36.6],[15.7,36.6],[15.7,38.3],[12.4,38.3]] },
+      { name: "Barolo", coords: [[7.7,44.4],[8.2,44.4],[8.2,44.75],[7.7,44.75]] },
+      { name: "Prosecco", coords: [[11.6,45.7],[12.4,45.7],[12.4,46.15],[11.6,46.15]] },
+      { name: "Soave", coords: [[11.0,45.25],[11.5,45.25],[11.5,45.55],[11.0,45.55]] },
+      { name: "Amarone", coords: [[10.6,45.35],[11.2,45.35],[11.2,45.65],[10.6,45.65]] }
+    ]
+  },
+  spain: {
+    title: "Spain",
+    countryCode: "724",
+    regions: [
+      { name: "Rioja", lat: 42.5, lon: -2.5 },
+      { name: "Ribera del\nDuero", lat: 41.6, lon: -3.7 },
+      { name: "Priorat", lat: 41.2, lon: 0.85 },
+      { name: "Pened\u00e8s", lat: 41.35, lon: 1.7 },
+      { name: "R\u00edas Baixas", lat: 42.3, lon: -8.6 },
+      { name: "Jerez", lat: 36.7, lon: -6.1 },
+      { name: "Cava", lat: 41.4, lon: 1.8 }
+    ],
+    polygons: [
+      { name: "Rioja", coords: [[-3.1,42.2],[-1.8,42.2],[-1.8,42.8],[-3.1,42.8]] },
+      { name: "Ribera del Duero", coords: [[-4.5,41.3],[-3.0,41.3],[-3.0,41.9],[-4.5,41.9]] },
+      { name: "Priorat", coords: [[0.5,41.0],[1.2,41.0],[1.2,41.4],[0.5,41.4]] },
+      { name: "Pened\u00e8s", coords: [[1.3,41.1],[2.1,41.1],[2.1,41.6],[1.3,41.6]] },
+      { name: "R\u00edas Baixas", coords: [[-9.0,41.9],[-8.2,41.9],[-8.2,42.6],[-9.0,42.6]] },
+      { name: "Jerez", coords: [[-6.5,36.4],[-5.7,36.4],[-5.7,37.0],[-6.5,37.0]] },
+      { name: "Cava", coords: [[1.4,41.2],[2.2,41.2],[2.2,41.7],[1.4,41.7]] }
+    ]
+  },
+  portugal: {
+    title: "Portugal",
+    countryCode: "620",
+    regions: [
+      { name: "Douro Valley", lat: 41.15, lon: -7.7 },
+      { name: "Vinho Verde", lat: 41.7, lon: -8.3 },
+      { name: "Alentejo", lat: 38.6, lon: -7.9 },
+      { name: "D\u00e3o", lat: 40.5, lon: -7.9 },
+      { name: "Bairrada", lat: 40.4, lon: -8.5 },
+      { name: "Lisboa", lat: 39.2, lon: -9.1 },
+      { name: "Set\u00fabal", lat: 38.5, lon: -8.9 }
+    ],
+    polygons: [
+      { name: "Douro Valley", coords: [[-8.3,40.9],[-7.1,40.9],[-7.1,41.4],[-8.3,41.4]] },
+      { name: "Vinho Verde", coords: [[-8.8,41.3],[-7.8,41.3],[-7.8,42.1],[-8.8,42.1]] },
+      { name: "Alentejo", coords: [[-8.5,37.8],[-7.2,37.8],[-7.2,39.3],[-8.5,39.3]] },
+      { name: "D\u00e3o", coords: [[-8.2,40.2],[-7.5,40.2],[-7.5,40.8],[-8.2,40.8]] },
+      { name: "Bairrada", coords: [[-8.8,40.2],[-8.2,40.2],[-8.2,40.7],[-8.8,40.7]] },
+      { name: "Lisboa", coords: [[-9.4,38.7],[-8.8,38.7],[-8.8,39.6],[-9.4,39.6]] },
+      { name: "Set\u00fabal", coords: [[-9.2,38.2],[-8.5,38.2],[-8.5,38.7],[-9.2,38.7]] }
+    ]
+  },
+  australia: {
+    title: "Australia",
+    countryCode: "036",
+    regions: [
+      { name: "Barossa\nValley", lat: -34.6, lon: 138.9 },
+      { name: "Hunter\nValley", lat: -32.8, lon: 151.4 },
+      { name: "Margaret\nRiver", lat: -33.9, lon: 115.0 },
+      { name: "Yarra Valley", lat: -37.7, lon: 145.5 },
+      { name: "Clare Valley", lat: -33.8, lon: 138.6 },
+      { name: "McLaren Vale", lat: -35.2, lon: 138.5 },
+      { name: "Coonawarra", lat: -37.3, lon: 140.8 },
+      { name: "Adelaide\nHills", lat: -35.0, lon: 138.7 }
+    ],
+    polygons: [
+      { name: "Barossa Valley", coords: [[138.5,-34.9],[139.3,-34.9],[139.3,-34.3],[138.5,-34.3]] },
+      { name: "Hunter Valley", coords: [[150.8,-33.2],[151.8,-33.2],[151.8,-32.4],[150.8,-32.4]] },
+      { name: "Margaret River", coords: [[114.5,-34.3],[115.5,-34.3],[115.5,-33.5],[114.5,-33.5]] },
+      { name: "Yarra Valley", coords: [[145.1,-38.0],[145.9,-38.0],[145.9,-37.4],[145.1,-37.4]] },
+      { name: "Clare Valley", coords: [[138.2,-34.2],[139.0,-34.2],[139.0,-33.4],[138.2,-33.4]] },
+      { name: "McLaren Vale", coords: [[138.2,-35.5],[138.8,-35.5],[138.8,-35.0],[138.2,-35.0]] },
+      { name: "Coonawarra", coords: [[140.4,-37.6],[141.2,-37.6],[141.2,-37.0],[140.4,-37.0]] },
+      { name: "Adelaide Hills", coords: [[138.4,-35.3],[139.1,-35.3],[139.1,-34.7],[138.4,-34.7]] }
+    ]
+  },
+  newzealand: {
+    title: "New Zealand",
+    countryCode: "554",
+    regions: [
+      { name: "Marlborough", lat: -41.5, lon: 173.9 },
+      { name: "Hawke's Bay", lat: -39.5, lon: 176.8 },
+      { name: "Central Otago", lat: -45.0, lon: 169.3 },
+      { name: "Martinborough", lat: -41.2, lon: 175.45 },
+      { name: "Nelson", lat: -41.3, lon: 173.2 },
+      { name: "Gisborne", lat: -38.65, lon: 178.0 }
+    ],
+    polygons: [
+      { name: "Marlborough", coords: [[173.3,-41.9],[174.5,-41.9],[174.5,-41.1],[173.3,-41.1]] },
+      { name: "Hawke's Bay", coords: [[176.2,-39.9],[177.3,-39.9],[177.3,-39.1],[176.2,-39.1]] },
+      { name: "Central Otago", coords: [[168.5,-45.5],[170.0,-45.5],[170.0,-44.5],[168.5,-44.5]] },
+      { name: "Martinborough", coords: [[175.0,-41.5],[175.8,-41.5],[175.8,-40.9],[175.0,-40.9]] },
+      { name: "Nelson", coords: [[172.6,-41.7],[173.6,-41.7],[173.6,-41.0],[172.6,-41.0]] },
+      { name: "Gisborne", coords: [[177.4,-39.0],[178.5,-39.0],[178.5,-38.3],[177.4,-38.3]] }
+    ]
+  },
+  usa: {
+    title: "USA",
+    countryCode: "840",
+    regions: [
+      { name: "Napa Valley", lat: 38.5, lon: -122.3 },
+      { name: "Sonoma", lat: 38.5, lon: -122.8 },
+      { name: "Willamette\nValley", lat: 45.0, lon: -123.1 },
+      { name: "Finger Lakes", lat: 42.7, lon: -76.8 },
+      { name: "Paso Robles", lat: 35.6, lon: -120.7 },
+      { name: "Santa Barbara", lat: 34.7, lon: -119.8 },
+      { name: "Columbia\nValley", lat: 46.5, lon: -119.5 }
+    ],
+    polygons: [
+      { name: "Napa Valley", coords: [[-122.6,38.2],[-122.0,38.2],[-122.0,38.8],[-122.6,38.8]] },
+      { name: "Sonoma", coords: [[-123.2,38.2],[-122.5,38.2],[-122.5,38.8],[-123.2,38.8]] },
+      { name: "Willamette Valley", coords: [[-123.5,44.5],[-122.5,44.5],[-122.5,45.5],[-123.5,45.5]] },
+      { name: "Finger Lakes", coords: [[-77.5,42.3],[-76.2,42.3],[-76.2,43.0],[-77.5,43.0]] },
+      { name: "Paso Robles", coords: [[-121.2,35.3],[-120.2,35.3],[-120.2,35.9],[-121.2,35.9]] },
+      { name: "Santa Barbara", coords: [[-120.5,34.4],[-119.3,34.4],[-119.3,35.0],[-120.5,35.0]] },
+      { name: "Columbia Valley", coords: [[-120.5,45.8],[-118.5,45.8],[-118.5,47.2],[-120.5,47.2]] }
+    ]
+  },
+  israel: {
+    title: "Israel",
+    countryCode: "376",
+    regions: [
+      { name: "Upper\nGalilee", lat: 33.0, lon: 35.5 },
+      { name: "Golan\nHeights", lat: 33.1, lon: 35.75 },
+      { name: "Judean Hills", lat: 31.7, lon: 35.1 },
+      { name: "Shomron", lat: 32.3, lon: 35.1 },
+      { name: "Negev", lat: 30.8, lon: 34.8 },
+      { name: "Coastal\nPlain", lat: 32.0, lon: 34.8 }
+    ],
+    polygons: [
+      { name: "Upper Galilee", coords: [[35.1,32.7],[35.8,32.7],[35.8,33.3],[35.1,33.3]] },
+      { name: "Golan Heights", coords: [[35.6,32.7],[35.95,32.7],[35.95,33.3],[35.6,33.3]] },
+      { name: "Judean Hills", coords: [[34.8,31.4],[35.3,31.4],[35.3,31.9],[34.8,31.9]] },
+      { name: "Shomron", coords: [[34.8,32.0],[35.4,32.0],[35.4,32.6],[34.8,32.6]] },
+      { name: "Negev", coords: [[34.3,30.2],[35.2,30.2],[35.2,31.2],[34.3,31.2]] },
+      { name: "Coastal Plain", coords: [[34.4,31.5],[34.9,31.5],[34.9,32.5],[34.4,32.5]] }
+    ]
+  },
+
+  // ===== French Sub-regions =====
+  burgundy: {
+    title: "Burgundy (Bourgogne)",
+    isSubRegion: true,
+    parentCountry: "250",
+    bounds: [[2.8, 45.8], [5.2, 48.2]],
+    regions: [
+      { name: "Chablis", lat: 47.8, lon: 3.8 },
+      { name: "C\u00f4te de Nuits", lat: 47.2, lon: 4.95 },
+      { name: "C\u00f4te de Beaune", lat: 47.0, lon: 4.8 },
+      { name: "C\u00f4te\nChalonnaise", lat: 46.75, lon: 4.65 },
+      { name: "M\u00e2connais", lat: 46.4, lon: 4.8 },
+      { name: "Beaujolais", lat: 46.1, lon: 4.6 }
+    ],
+    polygons: [
+      { name: "Chablis", coords: [[3.5,47.6],[4.1,47.6],[4.1,48.0],[3.5,48.0]] },
+      { name: "C\u00f4te de Nuits", coords: [[4.8,47.05],[5.1,47.05],[5.1,47.35],[4.8,47.35]] },
+      { name: "C\u00f4te de Beaune", coords: [[4.6,46.85],[5.0,46.85],[5.0,47.1],[4.6,47.1]] },
+      { name: "C\u00f4te Chalonnaise", coords: [[4.4,46.55],[4.85,46.55],[4.85,46.85],[4.4,46.85]] },
+      { name: "M\u00e2connais", coords: [[4.5,46.2],[5.0,46.2],[5.0,46.55],[4.5,46.55]] },
+      { name: "Beaujolais", coords: [[4.3,45.9],[4.8,45.9],[4.8,46.25],[4.3,46.25]] }
+    ]
+  },
+  bordeaux: {
+    title: "Bordeaux",
+    isSubRegion: true,
+    parentCountry: "250",
+    bounds: [[-1.5, 44.2], [0.3, 45.6]],
+    regions: [
+      { name: "M\u00e9doc", lat: 45.2, lon: -0.9 },
+      { name: "Saint-\u00c9milion", lat: 44.9, lon: -0.15 },
+      { name: "Pomerol", lat: 44.93, lon: -0.2 },
+      { name: "Graves /\nPessac-L\u00e9ognan", lat: 44.7, lon: -0.6 },
+      { name: "Sauternes", lat: 44.55, lon: -0.35 },
+      { name: "Entre-\nDeux-Mers", lat: 44.75, lon: -0.1 }
+    ],
+    polygons: [
+      { name: "M\u00e9doc", coords: [[-1.15,45.0],[-0.65,45.0],[-0.65,45.45],[-1.15,45.45]] },
+      { name: "Saint-\u00c9milion", coords: [[-0.3,44.8],[0.05,44.8],[0.05,45.0],[-0.3,45.0]] },
+      { name: "Pomerol", coords: [[-0.25,44.88],[0.0,44.88],[0.0,45.0],[-0.25,45.0]] },
+      { name: "Graves / Pessac-L\u00e9ognan", coords: [[-0.8,44.5],[-0.4,44.5],[-0.4,44.85],[-0.8,44.85]] },
+      { name: "Sauternes", coords: [[-0.5,44.45],[-0.2,44.45],[-0.2,44.65],[-0.5,44.65]] },
+      { name: "Entre-Deux-Mers", coords: [[-0.3,44.6],[0.15,44.6],[0.15,44.9],[-0.3,44.9]] }
+    ]
+  },
+  rhone: {
+    title: "Rh\u00f4ne Valley",
+    isSubRegion: true,
+    parentCountry: "250",
+    bounds: [[3.5, 43.5], [5.8, 45.8]],
+    regions: [
+      { name: "C\u00f4te-R\u00f4tie", lat: 45.5, lon: 4.8 },
+      { name: "Hermitage", lat: 45.1, lon: 4.85 },
+      { name: "Crozes-\nHermitage", lat: 45.15, lon: 4.95 },
+      { name: "Cornas", lat: 44.95, lon: 4.85 },
+      { name: "Ch\u00e2teauneuf-\ndu-Pape", lat: 44.05, lon: 4.83 },
+      { name: "Gigondas", lat: 44.17, lon: 5.0 },
+      { name: "Vacqueyras", lat: 44.13, lon: 4.98 },
+      { name: "C\u00f4tes du\nRh\u00f4ne", lat: 44.4, lon: 4.7 }
+    ],
+    polygons: [
+      { name: "C\u00f4te-R\u00f4tie", coords: [[4.6,45.4],[5.0,45.4],[5.0,45.6],[4.6,45.6]] },
+      { name: "Hermitage", coords: [[4.7,45.0],[5.0,45.0],[5.0,45.2],[4.7,45.2]] },
+      { name: "Crozes-Hermitage", coords: [[4.8,45.05],[5.15,45.05],[5.15,45.3],[4.8,45.3]] },
+      { name: "Cornas", coords: [[4.7,44.85],[5.0,44.85],[5.0,45.05],[4.7,45.05]] },
+      { name: "Ch\u00e2teauneuf-du-Pape", coords: [[4.6,43.9],[5.05,43.9],[5.05,44.15],[4.6,44.15]] },
+      { name: "Gigondas", coords: [[4.85,44.1],[5.15,44.1],[5.15,44.25],[4.85,44.25]] },
+      { name: "Vacqueyras", coords: [[4.8,44.05],[5.15,44.05],[5.15,44.15],[4.8,44.15]] },
+      { name: "C\u00f4tes du Rh\u00f4ne", coords: [[4.3,44.2],[5.2,44.2],[5.2,44.6],[4.3,44.6]] }
+    ]
+  }
+};
+
+// ===== Globals =====
+let currentRegion = 'france';
+let worldData = null;
+const MAP_WIDTH = 800;
+const MAP_HEIGHT = 600;
+
+// ===== Load World Data =====
+async function loadWorldData() {
+  const url = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json';
+  try {
+    const resp = await fetch(url);
+    worldData = await resp.json();
+    renderMap(currentRegion);
+  } catch (err) {
+    document.getElementById('loading').textContent = 'Error loading map data. Please refresh.';
+    console.error('Failed to load world data:', err);
+  }
+}
+
+// ===== Render Map =====
+function renderMap(regionKey) {
+  currentRegion = regionKey;
+  const regionData = WINE_REGIONS[regionKey];
+  if (!regionData || !worldData) return;
+
+  // Update title
+  document.getElementById('map-title').textContent = regionData.title + ' \u2014 Wine Regions';
+
+  // Update nav active states
+  document.querySelectorAll('.nav-menu a').forEach(a => {
+    a.classList.toggle('active', a.dataset.region === regionKey);
+  });
+
+  // Clear map
+  const container = document.getElementById('map-container');
+  container.innerHTML = '';
+
+  const svg = d3.select(container)
+    .append('svg')
+    .attr('viewBox', `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`)
+    .attr('xmlns', 'http://www.w3.org/2000/svg');
+
+  // Background
+  svg.append('rect')
+    .attr('width', MAP_WIDTH)
+    .attr('height', MAP_HEIGHT)
+    .attr('fill', '#1B4A47');
+
+  const countries = topojson.feature(worldData, worldData.objects.countries);
+
+  // Projection
+  const projection = d3.geoMercator();
+  const path = d3.geoPath().projection(projection);
+
+  if (regionData.isSubRegion) {
+    // Sub-region: fit to bounds
+    const [[x0, y0], [x1, y1]] = regionData.bounds;
+    const boundsFeature = {
+      type: "Feature",
+      geometry: {
+        type: "Polygon",
+        coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]]
+      }
+    };
+    projection.fitSize([MAP_WIDTH - 60, MAP_HEIGHT - 60], boundsFeature);
+    // Center it
+    const [tx, ty] = projection.translate();
+    projection.translate([tx + 30, ty + 30]);
+
+    // Draw parent country
+    const parentFeature = countries.features.find(f => f.id === regionData.parentCountry);
+    if (parentFeature) {
+      svg.append('path')
+        .datum(parentFeature)
+        .attr('d', path)
+        .attr('fill', '#1a3f3c')
+        .attr('stroke', '#C9A84C')
+        .attr('stroke-width', 1.5);
+    }
+  } else {
+    // Country map: fit to the specific country
+    const countryFeature = countries.features.find(f => f.id === regionData.countryCode);
+    if (countryFeature) {
+      projection.fitSize([MAP_WIDTH - 60, MAP_HEIGHT - 60], countryFeature);
+      const [tx, ty] = projection.translate();
+      projection.translate([tx + 30, ty + 30]);
+
+      // Draw all nearby countries as background
+      svg.selectAll('path.bg')
+        .data(countries.features)
+        .join('path')
+        .attr('class', 'bg')
+        .attr('d', path)
+        .attr('fill', '#163835')
+        .attr('stroke', '#1B4A47')
+        .attr('stroke-width', 0.5);
+
+      // Draw main country
+      svg.append('path')
+        .datum(countryFeature)
+        .attr('d', path)
+        .attr('fill', '#1a3f3c')
+        .attr('stroke', '#C9A84C')
+        .attr('stroke-width', 1.5);
+    }
+  }
+
+  // Draw wine region polygons
+  if (regionData.polygons) {
+    regionData.polygons.forEach(poly => {
+      const geoFeature = {
+        type: "Feature",
+        geometry: {
+          type: "Polygon",
+          coordinates: [[...poly.coords.map(c => [c[0], c[1]]), [poly.coords[0][0], poly.coords[0][1]]]]
+        }
+      };
+      svg.append('path')
+        .datum(geoFeature)
+        .attr('d', path)
+        .attr('fill', 'rgba(201, 168, 76, 0.3)')
+        .attr('stroke', '#C9A84C')
+        .attr('stroke-width', 1)
+        .attr('stroke-dasharray', '3,2');
+    });
+  }
+
+  // Draw wine region labels
+  regionData.regions.forEach(r => {
+    const [x, y] = projection([r.lon, r.lat]);
+    if (x < -50 || x > MAP_WIDTH + 50 || y < -50 || y > MAP_HEIGHT + 50) return;
+
+    // Dot marker
+    svg.append('circle')
+      .attr('cx', x)
+      .attr('cy', y)
+      .attr('r', 4)
+      .attr('fill', '#C9A84C')
+      .attr('stroke', '#1B4A47')
+      .attr('stroke-width', 1);
+
+    // Label
+    const lines = r.name.split('\n');
+    const text = svg.append('text')
+      .attr('x', x)
+      .attr('y', y - 10)
+      .attr('text-anchor', 'middle')
+      .attr('fill', '#F5F0E8')
+      .attr('font-size', regionData.isSubRegion ? '11px' : '10px')
+      .attr('font-weight', '500')
+      .attr('paint-order', 'stroke')
+      .attr('stroke', '#1B4A47')
+      .attr('stroke-width', 3)
+      .attr('stroke-linejoin', 'round');
+
+    lines.forEach((line, i) => {
+      text.append('tspan')
+        .attr('x', x)
+        .attr('dy', i === 0 ? 0 : '1.1em')
+        .text(line);
+    });
+  });
+
+  // Title watermark
+  svg.append('text')
+    .attr('x', MAP_WIDTH - 10)
+    .attr('y', MAP_HEIGHT - 10)
+    .attr('text-anchor', 'end')
+    .attr('fill', 'rgba(201, 168, 76, 0.3)')
+    .attr('font-size', '12px')
+    .attr('font-weight', '600')
+    .text('WineWork');
+}
+
+// ===== PNG Download =====
+function downloadPNG() {
+  const svgEl = document.querySelector('#map-container svg');
+  if (!svgEl) return;
+
+  const serializer = new XMLSerializer();
+  const svgStr = serializer.serializeToString(svgEl);
+  const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(svgBlob);
+
+  const img = new Image();
+  img.onload = function () {
+    const canvas = document.createElement('canvas');
+    canvas.width = MAP_WIDTH * 2;  // 2x for retina
+    canvas.height = MAP_HEIGHT * 2;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(2, 2);
+    ctx.drawImage(img, 0, 0, MAP_WIDTH, MAP_HEIGHT);
+    URL.revokeObjectURL(url);
+
+    const pngUrl = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = pngUrl;
+    a.download = `winework-${currentRegion}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+  img.src = url;
+}
+
+// ===== Navigation =====
+document.getElementById('nav-menu').addEventListener('click', function (e) {
+  const link = e.target.closest('a[data-region]');
+  if (!link) return;
+  e.preventDefault();
+  const region = link.dataset.region;
+  if (WINE_REGIONS[region]) {
+    renderMap(region);
+  }
+});
+
+// ===== Init =====
+loadWorldData();
+</script>
+
+</body>
+</html>
